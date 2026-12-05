@@ -9,8 +9,9 @@ import {
 } from '@opentelemetry/semantic-conventions'
 import type { H3Event } from 'h3'
 import { getResponseStatus } from 'h3'
+import type { ModuleOptions } from '../../otel/types'
 import { isInternalRoute } from './otel-routes'
-import { isTracingSuppressed, setAttr, traceChannel } from './traceChannel'
+import { isTracingSuppressed, redactQueryParams, setAttr, traceChannel } from './traceChannel'
 
 interface NuxtRequestMessage {
   event: NuxtRequestEvent
@@ -41,7 +42,7 @@ interface NuxtPluginMessage {
   }
 }
 
-export function registerNuxtChannels(tracer: Tracer) {
+export function registerNuxtChannels(tracer: Tracer, options: Pick<ModuleOptions, 'redactedQueryParams'> = {}) {
   traceChannel<NuxtRequestMessage>('nuxt.request', tracer, {
     skip(data) {
       return isTracingSuppressed() || isInternalRoute(data.event?.path ?? '')
@@ -54,12 +55,16 @@ export function registerNuxtChannels(tracer: Tracer) {
       const search = qIndex === -1 ? undefined : path.slice(qIndex + 1)
       const route = (event.context as Record<string, { route?: string } | undefined> | undefined)?.matchedRoute?.route
 
-      span.updateName(`nuxt request ${pathname}`)
+      const redactedUrl = search
+        ? `${pathname}?${redactQueryParams(search, options.redactedQueryParams)}`
+        : pathname
+
+      span.updateName(`nuxt request ${redactedUrl}`)
       setAttr(span, ATTR_HTTP_REQUEST_METHOD, event.method)
       setAttr(span, ATTR_URL_PATH, pathname)
       setAttr(span, ATTR_NETWORK_PROTOCOL_NAME, 'http')
       if (search) {
-        setAttr(span, ATTR_URL_QUERY, search)
+        setAttr(span, ATTR_URL_QUERY, redactQueryParams(search, options.redactedQueryParams))
       }
       if (route) {
         setAttr(span, ATTR_HTTP_ROUTE, route)
@@ -79,8 +84,15 @@ export function registerNuxtChannels(tracer: Tracer) {
       return isTracingSuppressed() || isInternalRoute(data.ssrContext?.url ?? data.event?.path ?? '')
     },
     startUpdate(span, data) {
-      span.updateName(`nuxt render ${data.ssrContext?.url ?? data.event?.path ?? ''}`)
-      setAttr(span, 'url', data.ssrContext.url)
+      const rawUrl = data.ssrContext?.url ?? data.event?.path ?? ''
+      const qIndex = rawUrl.indexOf('?')
+      const pathname = qIndex === -1 ? rawUrl : rawUrl.slice(0, qIndex)
+      const search = qIndex === -1 ? '' : rawUrl.slice(qIndex + 1)
+      const redactedUrl = search
+        ? `${pathname}?${redactQueryParams(search, options.redactedQueryParams)}`
+        : pathname
+      span.updateName(`nuxt render ${redactedUrl}`)
+      setAttr(span, 'url', redactedUrl)
     },
     beforeEndUpdate(span, data) {
       if (!data.event.node) return

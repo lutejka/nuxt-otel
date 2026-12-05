@@ -10,6 +10,31 @@ import { tracingChannel as createTracingChannel } from 'node:diagnostics_channel
  */
 export const SUPPRESS_TRACING_KEY = Symbol.for('nuxt-otel.suppress')
 
+/**
+ * Redact sensitive query parameters from a query string.
+ * Replaces the value of any matching param (case-insensitive) with `[REDACTED]`.
+ */
+export function redactQueryParams(query: string, paramsToRedact: string[] | undefined): string {
+  if (!paramsToRedact || paramsToRedact.length === 0) {
+    return query
+  }
+
+  const lowerRedact = new Set(paramsToRedact.map(p => p.toLowerCase()))
+  const parts = query.split('&')
+  const redacted = parts.map(part => {
+    const eqIndex = part.indexOf('=')
+    if (eqIndex === -1) {
+      return part
+    }
+    const key = part.slice(0, eqIndex)
+    if (lowerRedact.has(key.toLowerCase())) {
+      return `${key}=[REDACTED]`
+    }
+    return part
+  })
+  return redacted.join('&')
+}
+
 /** Whether tracing is suppressed in the currently active context. */
 export function isTracingSuppressed(): boolean {
   return context.active().getValue(SUPPRESS_TRACING_KEY) === true

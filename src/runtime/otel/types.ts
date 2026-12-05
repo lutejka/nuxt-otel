@@ -36,14 +36,6 @@ export interface ModuleOptions {
   headersToSpanAttributes?: HeadersToSpanAttributes
 
   /**
-   * Query parameters to redact on incoming (server) spans.
-   * When omitted, defaults to a built-in list of known sensitive parameter
-   * names. Set to an empty array to disable server-side query parameter
-   * redaction entirely.
-   */
-  redactedQueryParamsServer?: string[]
-
-  /**
    * Query parameters to redact on outgoing (client) spans.
    * When omitted, defaults to a built-in list of known sensitive parameter
    * names. Set to an empty array to disable client-side query parameter

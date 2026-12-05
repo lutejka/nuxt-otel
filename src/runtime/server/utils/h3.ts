@@ -25,8 +25,9 @@ import {
   getResponseStatusText,
 } from 'h3'
 import type { H3Event } from 'h3'
+import type { ModuleOptions } from '../../otel/types'
 import { isInternalRoute } from './otel-routes'
-import { isTracingSuppressed, setAttr, setRpcRoute, traceChannel } from './traceChannel'
+import { isTracingSuppressed, redactQueryParams, setAttr, setRpcRoute, traceChannel } from './traceChannel'
 
 interface H3RequestMessage {
   event: H3Event
@@ -61,7 +62,7 @@ function updateRoute(span: Span, data: H3RequestMessage) {
   setRpcRoute(target)
 }
 
-export function registerH3Channels(tracer: Tracer) {
+export function registerH3Channels(tracer: Tracer, options: Pick<ModuleOptions, 'redactedQueryParams'> = {}) {
   traceChannel<H3RequestMessage>('h3.request', tracer, {
     skip(data) {
       return isTracingSuppressed() || isInternalRoute(data.event.path ?? '')
@@ -80,7 +81,7 @@ export function registerH3Channels(tracer: Tracer) {
       updateRoute(span, data)
 
       if (search) {
-        setAttr(span, ATTR_URL_QUERY, search)
+        setAttr(span, ATTR_URL_QUERY, redactQueryParams(search, options.redactedQueryParams))
       }
 
       if (event.node) {

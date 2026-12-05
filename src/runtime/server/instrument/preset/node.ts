@@ -29,7 +29,6 @@ export default defineInstrumentation((options: ModuleOptions) => {
   const {
     devtools: devtoolsEnabled,
     headersToSpanAttributes,
-    redactedQueryParamsServer,
     redactedQueryParams,
     ignoreRequestPaths,
     ignoreRequest,
@@ -55,7 +54,7 @@ export default defineInstrumentation((options: ModuleOptions) => {
             || (ignoreRequest?.(requestOptions as unknown as Parameters<typeof ignoreRequest>[0]) ?? false)
         },
         ...(headersToSpanAttributes ? { headersToSpanAttributes } : {}),
-        ...(redactedQueryParamsServer ? { redactedQueryParamsServer } : {}),
+        ...(redactedQueryParams ? { redactedQueryParams, redactedQueryParamsServer: redactedQueryParams } : {}),
       },
       '@opentelemetry/instrumentation-undici': {
         ignoreRequestHook: (request) => {

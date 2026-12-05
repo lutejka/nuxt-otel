@@ -12,6 +12,10 @@ export default defineNuxtConfig({
       },
     },
   },
-  nuxtOtel: { instrument: true, devtools: true },
+  nuxtOtel: {
+    instrument: true,
+    devtools: true,
+    redactedQueryParams: ['test'],
+  },
   tracingChannel: true,
 })

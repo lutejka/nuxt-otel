@@ -16,8 +16,9 @@ import {
   ATTR_URL_SCHEME,
   ATTR_USER_AGENT_ORIGINAL,
 } from '@opentelemetry/semantic-conventions'
+import type { ModuleOptions } from '../../otel/types'
 import { isInternalRoute } from './otel-routes'
-import { isTracingSuppressed, setAttr, setRpcRoute, traceChannel } from './traceChannel'
+import { isTracingSuppressed, redactQueryParams, setAttr, setRpcRoute, traceChannel } from './traceChannel'
 
 interface SrvxRequestMessage {
   request: {
@@ -53,7 +54,7 @@ function getSrvxUrl(data: SrvxRequestMessage): URL | undefined {
   }
 }
 
-function setSrvxAttributes(span: Span, data: SrvxRequestMessage) {
+function setSrvxAttributes(span: Span, data: SrvxRequestMessage, redactParams?: string[]) {
   const url = getSrvxUrl(data)
   if (!url) return
 
@@ -68,7 +69,7 @@ function setSrvxAttributes(span: Span, data: SrvxRequestMessage) {
   setAttr(span, ATTR_USER_AGENT_ORIGINAL, data.request.headers.get('User-Agent'))
 
   if (url.search) {
-    setAttr(span, ATTR_URL_QUERY, url.search.substring(1))
+    setAttr(span, ATTR_URL_QUERY, redactQueryParams(url.search.substring(1), redactParams))
   }
 
   if (data.request.runtime?.node) {
@@ -96,14 +97,14 @@ function updateRoute(span: Span, data: SrvxRequestMessage) {
   setRpcRoute(target)
 }
 
-export function registerSrvxChannels(tracer: Tracer) {
+export function registerSrvxChannels(tracer: Tracer, options: Pick<ModuleOptions, 'redactedQueryParams'> = {}) {
   traceChannel<SrvxRequestMessage>('srvx.request', tracer, {
     skip(data) {
       const url = getSrvxUrl(data)
       return isTracingSuppressed() || !url || isInternalRoute(url.pathname)
     },
     startUpdate(span, data) {
-      setSrvxAttributes(span, data)
+      setSrvxAttributes(span, data, options.redactedQueryParams)
       updateRoute(span, data)
     },
     errorUpdate: updateRoute,
@@ -129,7 +130,7 @@ export function registerSrvxChannels(tracer: Tracer) {
     startUpdate(span, data) {
       const handlerName = data.middleware.handler?.name
       span.updateName(`middleware ${handlerName || `#${data.middleware.index}`}`)
-      setSrvxAttributes(span, data)
+      setSrvxAttributes(span, data, options.redactedQueryParams)
       setAttr(span, 'srvx.middleware.index', data.middleware.index)
       setAttr(span, 'srvx.middleware.name', handlerName || undefined)
     },

@@ -202,7 +202,12 @@ export default defineNuxtModule<ModuleOptions>({
       ? nuxt.options.dev ? instrumentationsPath : pathToFileURL(instrumentationsFile).href
       : undefined
 
-    const registrationLines = enabledChannels.map(({ name }) => `register${name}Channels(tracer)`)
+    const registrationLines = enabledChannels.map(({ name }) => {
+      const channelOptions = name === 'Srvx' || name === 'H3' || name === 'Nuxt'
+        ? `{ redactedQueryParams: ${JSON.stringify(options.redactedQueryParams)} }`
+        : '{}'
+      return `register${name}Channels(tracer, ${channelOptions})`
+    })
 
     /**
      * The bootstrap is imported first by the entry. Only start the built-in SDK
@@ -235,7 +240,10 @@ export default defineNuxtModule<ModuleOptions>({
         `  globalThis.__nuxtOtelTracingChannels = true`,
         `  const tracer = trace.getTracer('nuxt-otel')`,
         ...enabledChannels.map(({ name }) => {
-          return `  register${name}Channels(tracer)`
+          const channelOptions = name === 'Srvx' || name === 'H3' || name === 'Nuxt'
+            ? `{ redactedQueryParams: ${JSON.stringify(options.redactedQueryParams)} }`
+            : '{}'
+          return `  register${name}Channels(tracer, ${channelOptions})`
         }),
         `}`,
         '',
