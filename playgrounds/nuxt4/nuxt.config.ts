@@ -4,6 +4,9 @@ export default defineNuxtConfig({
   compatibilityDate: 'latest',
   nitro: {
     storage: {
+      playground: {
+        driver: 'memory',
+      },
       redis: {
         driver: 'redis',
         port: 6379, // Redis port

@@ -114,7 +114,10 @@ export default defineNuxtModule<ModuleOptions>({
 
     // Nuxt only enables its own `nuxt.*` tracing channels when the option is an
     // object, so expand the `true` shorthand before Nuxt builds its config.
-    if (nuxt.options.tracingChannel === true) {
+    // Nuxt 5 narrows this option to `false | TracingChannelOptions`, while Nuxt 4
+    // still allows the `true` shorthand, so compare through the wider type.
+    const tracingChannel = nuxt.options.tracingChannel as boolean | TracingChannelOptions | undefined
+    if (tracingChannel === true) {
       nuxt.options.tracingChannel = normalizeTracingChannel(true)
     }
 
