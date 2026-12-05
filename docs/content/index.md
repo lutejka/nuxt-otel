@@ -1,4 +1,6 @@
 ---
+title: Nuxt OTel — OpenTelemetry tracing for Nuxt
+description: Automatic OpenTelemetry tracing for Nuxt renders, H3 requests, server routes and storage. Zero overhead, zero code changes, DevTools included.
 seo:
   title: Nuxt OTel — OpenTelemetry tracing for Nuxt
   description: Automatic OpenTelemetry tracing for Nuxt renders, H3 requests, server routes and storage. Zero overhead, zero code changes, DevTools included.
