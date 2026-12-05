@@ -29,6 +29,24 @@ export function normalizeTracingChannel(val: boolean | TracingChannelOptions | u
   }
 }
 
+/**
+ * Serialize the options passed to the instrumentation preset as JS source for
+ * the generated bootstrap. `JSON.stringify` turns a `RegExp` into `{}`, so
+ * regular expressions in `ignoreRequestPaths` are rebuilt with `new RegExp()`.
+ */
+export function serializeStartOptions(options: ModuleOptions): string {
+  const { ignoreRequestPaths, ...rest } = options
+  if (!ignoreRequestPaths) {
+    return JSON.stringify(rest)
+  }
+  const paths = ignoreRequestPaths.map((pattern) => {
+    return pattern instanceof RegExp
+      ? `new RegExp(${JSON.stringify(pattern.source)}, ${JSON.stringify(pattern.flags)})`
+      : JSON.stringify(pattern)
+  })
+  return `{ ...${JSON.stringify(rest)}, ignoreRequestPaths: [${paths.join(', ')}] }`
+}
+
 const TRACING_CHANNELS = [
   { enabled: 'srvx' as const, name: 'Srvx', file: './runtime/server/utils/srvx' },
   { enabled: 'h3' as const, name: 'H3', file: './runtime/server/utils/h3' },
@@ -187,7 +205,7 @@ export default defineNuxtModule<ModuleOptions>({
       ? await resolver.resolvePath('./runtime/server/instrument/preset/node')
       : undefined
 
-    const startOptions = JSON.stringify({ ...options, devtools: devtoolsEnabled })
+    const startOptions = serializeStartOptions({ ...options, devtools: devtoolsEnabled })
     const devServerUrl = JSON.stringify(nuxt.options.devServer?.url ?? '')
 
     /** Bundler ids are POSIX-style; keep Windows drive letters but drop `\`. */

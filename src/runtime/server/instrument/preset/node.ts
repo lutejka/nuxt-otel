@@ -7,23 +7,7 @@ import { DevToolsOTLPLogExporter } from '../../../otel/exporters/DevToolsOTLPLog
 import { DevToolsOTLPMetricExporter } from '../../../otel/exporters/DevToolsOTLPMetricExporter'
 import { DevToolsOTLPTraceExporter } from '../../../otel/exporters/DevToolsOTLPTraceExporter'
 import type { ModuleOptions } from '../../../otel/types'
-import { isInternalRoute } from '../../utils/otel-routes'
-
-/**
- * Check whether a request pathname matches any of the user-provided ignore
- * patterns (strings or RegExp). Strings are matched as prefixes.
- */
-function matchesIgnorePaths(pathname: string, patterns: (string | RegExp)[] | undefined): boolean {
-  if (!patterns || patterns.length === 0) {
-    return false
-  }
-  return patterns.some((pattern) => {
-    if (typeof pattern === 'string') {
-      return pathname.startsWith(pattern)
-    }
-    return pattern.test(pathname)
-  })
-}
+import { isInternalRoute, matchesIgnorePaths } from '../../utils/otel-routes'
 
 export default defineInstrumentation((options: ModuleOptions) => {
   const {

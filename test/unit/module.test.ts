@@ -9,7 +9,33 @@ vi.mock('@nuxt/kit', () => ({
 }))
 
 // eslint-disable-next-line import/first
-import { normalizeTracingChannel } from '../../src/module'
+import { normalizeTracingChannel, serializeStartOptions } from '../../src/module'
+
+describe('serializeStartOptions', () => {
+  // The result is inlined into the generated bootstrap as JS source.
+  const evaluate = (source: string) => new Function(`return ${source}`)()
+
+  it('serializes options without ignore paths as JSON', () => {
+    const source = serializeStartOptions({ instrument: true, devtools: false })
+    expect(JSON.parse(source)).toEqual({ instrument: true, devtools: false })
+  })
+
+  it('keeps regular expressions in ignoreRequestPaths', () => {
+    const options = evaluate(
+      serializeStartOptions({
+        instrument: true,
+        redactedQueryParams: ['token'],
+        ignoreRequestPaths: ['/health', /^\/__internal\//i],
+      }),
+    )
+    expect(options.instrument).toBe(true)
+    expect(options.redactedQueryParams).toEqual(['token'])
+    expect(options.ignoreRequestPaths[0]).toBe('/health')
+    expect(options.ignoreRequestPaths[1]).toBeInstanceOf(RegExp)
+    expect(options.ignoreRequestPaths[1].source).toBe('^\\/__internal\\/')
+    expect(options.ignoreRequestPaths[1].flags).toBe('i')
+  })
+})
 
 describe('normalizeTracingChannel', () => {
   it('returns all true when val is true', () => {
