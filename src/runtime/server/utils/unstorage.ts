@@ -1,4 +1,4 @@
-import type { Tracer } from '@opentelemetry/api'
+import { SpanKind, type Tracer } from '@opentelemetry/api'
 import { isTracingSuppressed, setAttr, traceChannel } from './traceChannel'
 
 interface UnstorageMessage {
@@ -28,6 +28,8 @@ export function registerUnstorageChannels(tracer: Tracer) {
     ]
   ) {
     traceChannel<UnstorageMessage>(name, tracer, {
+      // CLIENT: storage is a known outbound dependency (OTEL database semconv).
+      kind: SpanKind.CLIENT,
       skip() {
         return isTracingSuppressed()
       },
@@ -40,7 +42,7 @@ export function registerUnstorageChannels(tracer: Tracer) {
           setAttr(span, 'unstorage.base', data.base)
         }
         // Use the operation name (with optional base) as the span name, matching nitro's approach
-        span.updateName(data.base ? `unstorage ${operation} ${data.base}` : `unstorage ${operation}`)
+        span.updateName(data.base ? `${operation} ${data.base}` : operation)
       },
     })
   }

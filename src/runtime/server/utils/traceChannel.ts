@@ -1,4 +1,4 @@
-import { type Context, context, type Span, SpanStatusCode, trace, type Tracer } from '@opentelemetry/api'
+import { type Context, context, type Span, type SpanKind, SpanStatusCode, trace, type Tracer } from '@opentelemetry/api'
 import { getRPCMetadata, RPCType } from '@opentelemetry/core'
 import type { AsyncLocalStorage } from 'node:async_hooks'
 import { tracingChannel as createTracingChannel } from 'node:diagnostics_channel'
@@ -84,11 +84,14 @@ export function traceChannel<T>(
     beforeEndUpdate,
     errorUpdate,
     skip,
+    kind,
   }: {
     startUpdate?: (span: Span, data: T) => void
     beforeEndUpdate?: (span: Span, data: T) => void
     errorUpdate?: (span: Span, data: T) => void
     skip?: (data: T) => boolean
+    /** Span kind; defaults to INTERNAL. */
+    kind?: SpanKind
   },
 ) {
   const contextStore = getContextStore()
@@ -108,7 +111,7 @@ export function traceChannel<T>(
     const hasParent = trace.getSpan(activeContext) !== undefined
     const requestKey = hasParent ? undefined : getRequestKey(data)
     const parentContext = (requestKey && requestRoots.get(requestKey)) || activeContext
-    const span = tracer.startSpan(channelName, undefined, parentContext)
+    const span = tracer.startSpan(channelName, { kind }, parentContext)
     startUpdate?.(span, data)
     ;(rawData as Record<string, unknown>).span = span
     const spanContext = trace.setSpan(parentContext, span)
@@ -145,6 +148,9 @@ export function traceChannel<T>(
         span.setStatus({ code: SpanStatusCode.ERROR })
       }
       span.end()
+      // A rejected `tracePromise` publishes `asyncEnd` right after `error`;
+      // drop the span so it isn't ended a second time there.
+      delete (data as Record<string, unknown>).span
     },
   })
 }

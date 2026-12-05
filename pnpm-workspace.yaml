@@ -1,7 +1,16 @@
 packages:
   - "playgrounds/*"
   - "docs"
+# Shared versions for every workspace package; reference them with `catalog:`.
+catalog:
+  "@types/node": ^26.6.6
+  nuxt: ^4.6.4
+  # Exact: every package in a Vue app must share one copy (see `overrides`).
+  vue: 3.5.47
 overrides:
+  # A second copy of Vue (e.g. one under nuxt, another under docus) crashes
+  # rendering with "currentRenderingInstance is null"; force a single one.
+  vue: "catalog:"
   # keep the nuxt 5 playground fully on nightly packages
   nuxt-otel-playground-nuxt5>nuxt: npm:nuxt-nightly@5x
   "nuxt-nightly>@nuxt/kit": npm:@nuxt/kit-nightly@5x

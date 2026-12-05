@@ -1,4 +1,4 @@
-import { SpanStatusCode, type Tracer } from '@opentelemetry/api'
+import { type Span, SpanStatusCode, type Tracer } from '@opentelemetry/api'
 import {
   ATTR_CLIENT_ADDRESS,
   ATTR_CLIENT_PORT,
@@ -39,6 +39,28 @@ function getMatchedRoute(event: H3Event): string | undefined {
   return ctx?.matchedRoute?.route
 }
 
+function getPathname(event: H3Event): string {
+  const path = event.path
+  const qIndex = path.indexOf('?')
+  return qIndex === -1 ? path : path.slice(0, qIndex)
+}
+
+/**
+ * Name the span like Nitro's telemetry does: `[middleware ]<method> <route>`,
+ * preferring the matched route template (`/users/:id`) so it stays
+ * low-cardinality per OTEL HTTP semconv, and falling back to the concrete path
+ * when the request didn't match a route (404, middleware-only). Called again
+ * on completion in case the route was matched while the handler ran.
+ */
+function updateRoute(span: Span, data: H3RequestMessage) {
+  const event = data.event
+  const route = getMatchedRoute(event)
+  const target = route || getPathname(event)
+  span.updateName(data.type === 'middleware' ? `middleware ${event.method} ${target}` : `${event.method} ${target}`)
+  setAttr(span, ATTR_HTTP_ROUTE, route)
+  setRpcRoute(target)
+}
+
 export function registerH3Channels(tracer: Tracer) {
   traceChannel<H3RequestMessage>('h3.request', tracer, {
     skip(data) {
@@ -48,23 +70,14 @@ export function registerH3Channels(tracer: Tracer) {
       const event = data.event
       const path = event.path
       const qIndex = path.indexOf('?')
-      const pathname = qIndex === -1 ? path : path.slice(0, qIndex)
+      const pathname = getPathname(event)
       const search = qIndex === -1 ? undefined : path.slice(qIndex + 1)
 
-      // Prefer the matched route template (`/users/:id`) for the span name so it
-      // stays low-cardinality per OTEL HTTP semconv; fall back to the concrete
-      // path when the request didn't match a route (404, middleware-only).
-      const route = getMatchedRoute(event)
-      span.updateName(
-        data.type === 'middleware' ? `h3 middleware ${event.method} ${pathname}` : `h3 ${event.method} ${pathname}`,
-      )
       setAttr(span, ATTR_HTTP_REQUEST_METHOD, event.method)
       setAttr(span, ATTR_URL_PATH, pathname)
       setAttr(span, ATTR_NETWORK_PROTOCOL_NAME, 'http')
-      setRpcRoute(pathname)
-      if (route) {
-        setAttr(span, ATTR_HTTP_ROUTE, route)
-      }
+      setAttr(span, 'h3.handler_type', data.type)
+      updateRoute(span, data)
 
       if (search) {
         setAttr(span, ATTR_URL_QUERY, search)
@@ -88,7 +101,9 @@ export function registerH3Channels(tracer: Tracer) {
         setAttr(span, ATTR_USER_AGENT_ORIGINAL, getRequestHeader(event, 'User-Agent'))
       }
     },
+    errorUpdate: updateRoute,
     beforeEndUpdate(span, data) {
+      updateRoute(span, data)
       if (!data.event.node) return
       const statusCode = getResponseStatus(data.event)
       const statusText = getResponseStatusText(data.event)?.trim() ?? undefined

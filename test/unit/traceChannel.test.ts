@@ -1,5 +1,5 @@
 import type { Span } from '@opentelemetry/api'
-import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api'
+import { context, diag, DiagLogLevel, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { getRPCMetadata, RPCType, setRPCMetadata } from '@opentelemetry/core'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
@@ -87,5 +87,34 @@ describe('traceChannel parenting', () => {
     expect(second!.spanContext().traceId).toBe(first!.spanContext().traceId)
     expect(second!.parentSpanContext?.spanId).toBe(first!.spanContext().spanId)
     expect(other!.spanContext().traceId).not.toBe(first!.spanContext().traceId)
+  })
+})
+
+describe('traceChannel completion', () => {
+  const exporter = new InMemorySpanExporter()
+  const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+
+  beforeAll(() => {
+    context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+    traceChannel<object>('test.completion', provider.getTracer('test'), { kind: SpanKind.CLIENT })
+  })
+
+  it('ends a rejected operation once, with an error status', async () => {
+    const warn = vi.fn()
+    diag.setLogger({ warn, error: vi.fn(), info: vi.fn(), debug: vi.fn(), verbose: vi.fn() }, DiagLogLevel.WARN)
+    try {
+      await expect(
+        tracingChannel('test.completion').tracePromise(async () => {
+          throw new Error('boom')
+        }, {}),
+      ).rejects.toThrow('boom')
+    } finally {
+      diag.disable()
+    }
+
+    const [span] = exporter.getFinishedSpans()
+    expect(span!.kind).toBe(SpanKind.CLIENT)
+    expect(span!.status.code).toBe(SpanStatusCode.ERROR)
+    expect(warn).not.toHaveBeenCalled()
   })
 })

@@ -15,7 +15,7 @@
     "@nuxtjs/color-mode": "^4.0.1",
     "better-sqlite3": "^13.0.3",
     "docus": "latest",
-    "nuxt": "^4.6.2",
+    "nuxt": "catalog:",
     "tailwindcss": "^4.3.3"
   }
 }
