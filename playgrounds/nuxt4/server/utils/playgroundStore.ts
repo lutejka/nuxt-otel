@@ -83,7 +83,6 @@ async function readAllTodos() {
   const items = await storage.getItems<Todo>(keys)
 
   return items
-    .filter((item): item is { value: Todo } => item.data !== null)
     .map(item => item.value)
     .sort((a, b) => a.id - b.id)
 }
