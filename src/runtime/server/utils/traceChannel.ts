@@ -151,12 +151,12 @@ export function traceChannel<T>(
     asyncEnd(data) {
       const { span, ...restData } = data as T & { span?: Span & { status: { code: SpanStatusCode } } }
       if (!span) return
-      span.setStatus({ code: SpanStatusCode.OK })
-
+      beforeEndUpdate?.(span, restData as T)
+      // OK is final in the SDK, so only default to it when beforeEndUpdate()
+      // (or user code) has not set a status.
       if (span.status?.code === SpanStatusCode.UNSET) {
         span.setStatus({ code: SpanStatusCode.OK })
       }
-      beforeEndUpdate?.(span, restData as T)
       span.end()
     },
     end() {},
