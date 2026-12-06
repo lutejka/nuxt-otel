@@ -208,6 +208,8 @@ Spans, metrics, and logs created with these composables automatically appear in 
 | `nuxt.island`     | Island component renders                    | >= 4.5.0              |
 | `nuxt.data`       | Data fetching operations                    | >= 4.5.0              |
 | `nuxt.plugin`     | Plugin initialization                       | >= 4.5.0              |
+| `nuxt.hook`       | Nuxt app hook calls                         | >= 4.6.0              |
+| `nuxt.middleware` | Route middleware executions                 | >= 4.6.0              |
 | `h3.request`      | HTTP requests via h3                        | >= 5.0.0              |
 | `srvx.request`    | Server route requests                       | >= 5.0.0              |
 | `srvx.middleware` | Server route middleware                     | >= 5.0.0              |
