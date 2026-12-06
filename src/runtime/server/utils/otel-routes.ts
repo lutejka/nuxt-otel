@@ -37,6 +37,24 @@ export function getPathname(input: string | undefined): string {
 }
 
 /**
+ * Check whether a request path or URL matches any of the user-provided ignore
+ * patterns (strings or RegExp). Matching runs on the pathname, with the query
+ * and hash stripped. Strings are matched as prefixes.
+ */
+export function matchesIgnorePaths(input: string | undefined, patterns: (string | RegExp)[] | undefined): boolean {
+  if (!patterns || patterns.length === 0) {
+    return false
+  }
+  const pathname = getPathname(input)
+  return patterns.some((pattern) => {
+    if (typeof pattern === 'string') {
+      return pathname.startsWith(pattern)
+    }
+    return pattern.test(pathname)
+  })
+}
+
+/**
  * Returns `true` if the given request path (or absolute URL) matches one of the
  * module's (or the inspector's) internal endpoints. These endpoints should be
  * excluded from OpenTelemetry tracing to avoid circular spans and noise.

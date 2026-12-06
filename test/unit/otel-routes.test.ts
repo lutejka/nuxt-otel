@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { getPathname, isInternalRoute } from '../../src/runtime/server/utils/otel-routes'
+import { getPathname, isInternalRoute, matchesIgnorePaths } from '../../src/runtime/server/utils/otel-routes'
+
+describe('matchesIgnorePaths', () => {
+  it('returns false without patterns', () => {
+    expect(matchesIgnorePaths('/health', undefined)).toBe(false)
+    expect(matchesIgnorePaths('/health', [])).toBe(false)
+  })
+
+  it('matches strings as prefixes', () => {
+    expect(matchesIgnorePaths('/health/live', ['/health'])).toBe(true)
+    expect(matchesIgnorePaths('/api/health', ['/health'])).toBe(false)
+  })
+
+  it('matches regular expressions', () => {
+    expect(matchesIgnorePaths('/__internal/stats', [/^\/__internal/])).toBe(true)
+    expect(matchesIgnorePaths('/api/stats', [/^\/__internal/])).toBe(false)
+  })
+
+  it('matches on the pathname without query or hash', () => {
+    expect(matchesIgnorePaths('/health?probe=1', [/^\/health$/])).toBe(true)
+    expect(matchesIgnorePaths('/health#top', [/^\/health$/])).toBe(true)
+    expect(matchesIgnorePaths('http://localhost:3000/health?probe=1', [/^\/health$/])).toBe(true)
+  })
+})
 
 describe('getPathname', () => {
   it('returns an empty string for undefined', () => {

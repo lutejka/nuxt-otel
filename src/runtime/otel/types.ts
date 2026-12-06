@@ -1,5 +1,3 @@
-import type { IncomingMessage } from 'node:http'
-
 /**
  * Map HTTP headers to span attributes.
  * - `client.requestHeaders` / `client.responseHeaders`: headers to copy from
@@ -17,12 +15,6 @@ export interface HeadersToSpanAttributes {
     responseHeaders?: string[]
   }
 }
-
-/**
- * Check whether an incoming request should be excluded from tracing.
- * Receives the raw `IncomingMessage` and returns `true` to skip it.
- */
-export type IgnoreRequestHook = (request: IncomingMessage) => boolean
 
 export interface ModuleOptions {
   instrument: boolean
@@ -60,12 +52,4 @@ export interface ModuleOptions {
    * ```
    */
   ignoreRequestPaths?: (string | RegExp)[]
-
-  /**
-   * Custom hook to exclude requests from tracing. When provided, it is wired
-   * to `ignoreIncomingRequestHook`, `ignoreOutgoingRequestHook`, and
-   * `ignoreRequestHook` on the HTTP and undici instrumentations.
-   * @deprecated Use `ignoreRequestPaths` instead for path-based filtering.
-   */
-  ignoreRequest?: IgnoreRequestHook
 }
