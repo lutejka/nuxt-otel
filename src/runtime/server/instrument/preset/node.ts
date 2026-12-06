@@ -15,7 +15,6 @@ export default defineInstrumentation((options: ModuleOptions) => {
     headersToSpanAttributes,
     redactedQueryParams,
     ignoreRequestPaths,
-    ignoreRequest,
   } = options
   const sdk = new NodeSDK({
     traceExporter: devtoolsEnabled ? new DevToolsOTLPTraceExporter() : undefined,
@@ -30,12 +29,10 @@ export default defineInstrumentation((options: ModuleOptions) => {
       '@opentelemetry/instrumentation-http': {
         ignoreIncomingRequestHook: (request) => {
           return isInternalRoute(request.url ?? '') || matchesIgnorePaths(request.url ?? '', ignoreRequestPaths)
-            || (ignoreRequest?.(request) ?? false)
         },
         ignoreOutgoingRequestHook: (requestOptions) => {
           return isInternalRoute(requestOptions.path ?? '')
             || matchesIgnorePaths(requestOptions.path ?? '', ignoreRequestPaths)
-            || (ignoreRequest?.(requestOptions as unknown as Parameters<typeof ignoreRequest>[0]) ?? false)
         },
         ...(headersToSpanAttributes ? { headersToSpanAttributes } : {}),
         ...(redactedQueryParams ? { redactedQueryParams, redactedQueryParamsServer: redactedQueryParams } : {}),
@@ -43,7 +40,6 @@ export default defineInstrumentation((options: ModuleOptions) => {
       '@opentelemetry/instrumentation-undici': {
         ignoreRequestHook: (request) => {
           return isInternalRoute(request.path) || matchesIgnorePaths(request.path, ignoreRequestPaths)
-            || (ignoreRequest?.(request as unknown as Parameters<typeof ignoreRequest>[0]) ?? false)
         },
         ...(headersToSpanAttributes?.client ? { headersToSpanAttributes: headersToSpanAttributes.client } : {}),
         ...(redactedQueryParams ? { redactedQueryParams } : {}),

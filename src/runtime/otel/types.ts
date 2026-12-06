@@ -1,5 +1,3 @@
-import type { IncomingMessage } from 'node:http'
-
 /**
  * Map HTTP headers to span attributes.
  * - `client.requestHeaders` / `client.responseHeaders`: headers to copy from
@@ -60,12 +58,4 @@ export interface ModuleOptions {
    * ```
    */
   ignoreRequestPaths?: (string | RegExp)[]
-
-  /**
-   * Custom hook to exclude requests from tracing. When provided, it is wired
-   * to `ignoreIncomingRequestHook`, `ignoreOutgoingRequestHook`, and
-   * `ignoreRequestHook` on the HTTP and undici instrumentations.
-   * @deprecated Use `ignoreRequestPaths` instead for path-based filtering.
-   */
-  ignoreRequest?: IgnoreRequestHook
 }
