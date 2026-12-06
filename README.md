@@ -204,6 +204,7 @@ Spans, metrics, and logs created with these composables automatically appear in 
 
 | Channel           | Events                                      | Required Nuxt Version |
 | ----------------- | ------------------------------------------- | --------------------- |
+| `nuxt.request`    | Requests handled by the Nuxt renderer       | >= 4.7.0              |
 | `nuxt.render`     | SSR renders                                 | >= 4.5.0              |
 | `nuxt.island`     | Island component renders                    | >= 4.5.0              |
 | `nuxt.data`       | Data fetching operations                    | >= 4.5.0              |
