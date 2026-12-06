@@ -42,6 +42,19 @@ interface NuxtPluginMessage {
   }
 }
 
+interface NuxtHookMessage {
+  name: string
+  args: unknown[]
+}
+
+interface NuxtMiddlewareMessage {
+  middleware: {
+    name?: string
+    path?: string | boolean
+    global?: boolean
+  }
+}
+
 export function registerNuxtChannels(tracer: Tracer, options: Pick<ModuleOptions, 'redactedQueryParams'> = {}) {
   traceChannel<NuxtRequestMessage>('nuxt.request', tracer, {
     skip(data) {
@@ -140,6 +153,29 @@ export function registerNuxtChannels(tracer: Tracer, options: Pick<ModuleOptions
       setAttr(span, 'nuxt.plugin.name', data.plugin.name || 'unknown')
       setAttr(span, 'nuxt.plugin.parallel', !!data.plugin.parallel)
       setAttr(span, 'nuxt.plugin.dependsOn', data.plugin.dependsOn || [])
+    },
+  })
+
+  traceChannel<NuxtHookMessage>('nuxt.hook', tracer, {
+    skip() {
+      return isTracingSuppressed()
+    },
+    startUpdate(span, data) {
+      span.updateName(`nuxt hook ${data.name}`)
+      setAttr(span, 'nuxt.hook.name', data.name)
+    },
+  })
+
+  traceChannel<NuxtMiddlewareMessage>('nuxt.middleware', tracer, {
+    skip() {
+      return isTracingSuppressed()
+    },
+    startUpdate(span, data) {
+      const mwName = data.middleware.name || 'anonymous'
+      span.updateName(`nuxt middleware ${mwName}`)
+      setAttr(span, 'nuxt.middleware.name', mwName)
+      setAttr(span, 'nuxt.middleware.path', data.middleware.path)
+      setAttr(span, 'nuxt.middleware.global', data.middleware.global)
     },
   })
 }
