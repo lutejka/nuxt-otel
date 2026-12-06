@@ -118,3 +118,35 @@ describe('traceChannel completion', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 })
+
+describe('traceChannel status', () => {
+  const exporter = new InMemorySpanExporter()
+  const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+
+  beforeAll(() => {
+    context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+    traceChannel<{ status?: number }>('test.status', provider.getTracer('test'), {
+      beforeEndUpdate(span, { status }) {
+        if (status !== undefined && status >= 500) {
+          span.setStatus({ code: SpanStatusCode.ERROR })
+        }
+      },
+    })
+  })
+
+  it('keeps an error status set in beforeEndUpdate', async () => {
+    exporter.reset()
+    await tracingChannel('test.status').tracePromise(async () => {}, { status: 503 })
+
+    const [span] = exporter.getFinishedSpans()
+    expect(span!.status.code).toBe(SpanStatusCode.ERROR)
+  })
+
+  it('defaults to OK when no status was set', async () => {
+    exporter.reset()
+    await tracingChannel('test.status').tracePromise(async () => {}, { status: 200 })
+
+    const [span] = exporter.getFinishedSpans()
+    expect(span!.status.code).toBe(SpanStatusCode.OK)
+  })
+})
