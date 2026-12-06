@@ -1,4 +1,4 @@
-import { INVALID_SPAN_CONTEXT, type Span, trace as traceApi } from '@opentelemetry/api'
+import { INVALID_SPAN_CONTEXT, type Span, SpanStatusCode, trace as traceApi } from '@opentelemetry/api'
 import { isTracingSuppressed } from '../utils/traceChannel'
 
 export function useOtelTracer(namespace: string) {
@@ -12,9 +12,15 @@ export function useOtelTracer(namespace: string) {
     }
 
     return await tracer.startActiveSpan(`${namespace}.${spanName}`, async (span) => {
-      const value = await fn(span)
-      span.end()
-      return value
+      try {
+        return await fn(span)
+      } catch (error) {
+        span.recordException(error as Error)
+        span.setStatus({ code: SpanStatusCode.ERROR, message: error instanceof Error ? error.message : undefined })
+        throw error
+      } finally {
+        span.end()
+      }
     })
   }
 
