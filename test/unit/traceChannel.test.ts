@@ -5,7 +5,7 @@ import { getRPCMetadata, RPCType, setRPCMetadata } from '@opentelemetry/core'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { tracingChannel } from 'node:diagnostics_channel'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { setAttr, setRpcRoute, traceChannel } from '../../src/runtime/server/utils/traceChannel'
+import { redactQueryParams, setAttr, setRpcRoute, traceChannel } from '../../src/runtime/server/utils/traceChannel'
 
 function createMockSpan() {
   return { setAttribute: vi.fn() } as unknown as Span
@@ -40,6 +40,22 @@ describe('setAttr', () => {
     const span = createMockSpan()
     setAttr(span, 'key', undefined)
     expect(span.setAttribute).not.toHaveBeenCalled()
+  })
+})
+
+describe('redactQueryParams', () => {
+  it('redacts the default sensitive params when no list is given', () => {
+    expect(redactQueryParams('page=2&X-Amz-Signature=abc&sig=def', undefined)).toBe(
+      'page=2&X-Amz-Signature=[REDACTED]&sig=[REDACTED]',
+    )
+  })
+
+  it('uses the given list instead of the defaults', () => {
+    expect(redactQueryParams('token=abc&sig=def', ['token'])).toBe('token=[REDACTED]&sig=def')
+  })
+
+  it('does not redact anything for an empty list', () => {
+    expect(redactQueryParams('token=abc&sig=def', [])).toBe('token=abc&sig=def')
   })
 })
 

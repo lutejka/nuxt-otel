@@ -11,11 +11,30 @@ import { tracingChannel as createTracingChannel } from 'node:diagnostics_channel
 export const SUPPRESS_TRACING_KEY = Symbol.for('nuxt-otel.suppress')
 
 /**
+ * Query parameters redacted when `redactedQueryParams` is not set. Mirrors the
+ * default list of `@opentelemetry/instrumentation-http`, which does not export it.
+ */
+export const DEFAULT_REDACTED_QUERY_PARAMS = [
+  'sig',
+  'Signature',
+  'AWSAccessKeyId',
+  'X-Goog-Signature',
+  'X-Amz-Signature',
+  'X-Amz-Credential',
+  'X-Amz-Security-Token',
+]
+
+/**
  * Redact sensitive query parameters from a query string.
  * Replaces the value of any matching param (case-insensitive) with `[REDACTED]`.
+ * Falls back to `DEFAULT_REDACTED_QUERY_PARAMS` when no list is given; an
+ * empty list disables redaction.
  */
-export function redactQueryParams(query: string, paramsToRedact: string[] | undefined): string {
-  if (!paramsToRedact || paramsToRedact.length === 0) {
+export function redactQueryParams(
+  query: string,
+  paramsToRedact: string[] = DEFAULT_REDACTED_QUERY_PARAMS,
+): string {
+  if (paramsToRedact.length === 0) {
     return query
   }
 
