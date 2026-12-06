@@ -181,13 +181,19 @@ export default defineNuxtModule<ModuleOptions>({
           })
         })
       })
-      const mcpEndpoint = getMcpEndpoint(nuxt)
-      const mcpLine = mcpEndpoint
-        ? `\x1B[36m${mcpEndpoint}\x1B[39m`
-        : 'disabled (`@devframes/agentic` is not installed)'
-      logger.box(`Nuxt OTel devtools:
-  OTLP HTTP ingest  → \x1B[36m${nuxt.options?.devServer?.url}${INGEST_PATH}\x1B[39m
+      // `devServer.url` only holds the real address once the dev server is
+      // listening (e.g. `--port`, or a fallback when the port is taken), which
+      // happens after module setup and before the build starts.
+      nuxt.hook('build:before', () => {
+        const mcpEndpoint = getMcpEndpoint(nuxt)
+        const mcpLine = mcpEndpoint
+          ? `\x1B[36m${mcpEndpoint}\x1B[39m`
+          : 'disabled (`@devframes/agentic` is not installed)'
+        const devServerUrl = (nuxt.options.devServer?.url ?? '').replace(/\/$/, '')
+        logger.box(`Nuxt OTel devtools:
+  OTLP HTTP ingest  → \x1B[36m${devServerUrl}${INGEST_PATH}\x1B[39m
   MCP server        → ${mcpLine}`)
+      })
     }
 
     const instrumentEnabled = Boolean(options.instrument)
@@ -206,7 +212,6 @@ export default defineNuxtModule<ModuleOptions>({
       : undefined
 
     const startOptions = serializeStartOptions({ ...options, devtools: devtoolsEnabled })
-    const devServerUrl = JSON.stringify(nuxt.options.devServer?.url ?? '')
 
     /** Bundler ids are POSIX-style; keep Windows drive letters but drop `\`. */
     const fsPath = (path: string) => path.replace(/\\/g, '/')
@@ -235,19 +240,23 @@ export default defineNuxtModule<ModuleOptions>({
      * when instrumentation is enabled; otherwise the host app is expected to
      * register its own provider.
      */
-    const bootstrapSource = [
-      ...(devtoolsEnabled ? [`globalThis.devServerUrl = ${devServerUrl}`] : []),
-      `if (!globalThis.__nuxtOtelStarted) {`,
-      `  globalThis.__nuxtOtelStarted = true`,
-      ...(instrumentEnabled
-        ? [
-          `  const { default: start } = await import(${JSON.stringify(instrumentationsSpecifier)})`,
-          `  start(${startOptions})`,
-        ]
-        : []),
-      `}`,
-      '',
-    ].join('\n')
+    const getBootstrapSource = () =>
+      [
+        // Read lazily: the dev server address is not known during module setup.
+        ...(devtoolsEnabled
+          ? [`globalThis.devServerUrl = ${JSON.stringify(nuxt.options.devServer?.url ?? '')}`]
+          : []),
+        `if (!globalThis.__nuxtOtelStarted) {`,
+        `  globalThis.__nuxtOtelStarted = true`,
+        ...(instrumentEnabled
+          ? [
+            `  const { default: start } = await import(${JSON.stringify(instrumentationsSpecifier)})`,
+            `  start(${startOptions})`,
+          ]
+          : []),
+        `}`,
+        '',
+      ].join('\n')
 
     /**
      * Channel registration is appended to the entry body, after the app and its
@@ -304,7 +313,7 @@ export default defineNuxtModule<ModuleOptions>({
 
         const plugin = createEntryPlugin({
           isEntry,
-          bootstrapSource,
+          bootstrapSource: getBootstrapSource(),
           registrationImports,
           registrationSource,
         })
