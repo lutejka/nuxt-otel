@@ -16,12 +16,6 @@ export interface HeadersToSpanAttributes {
   }
 }
 
-/**
- * Check whether an incoming request should be excluded from tracing.
- * Receives the raw `IncomingMessage` and returns `true` to skip it.
- */
-export type IgnoreRequestHook = (request: IncomingMessage) => boolean
-
 export interface ModuleOptions {
   instrument: boolean
   devtools?: boolean
