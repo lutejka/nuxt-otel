@@ -1,6 +1,6 @@
 import { SeverityNumber } from '@opentelemetry/api'
 import { defineEventHandler } from 'h3'
-import { useOtelLogger } from '../../../../../src/runtime/server/composables/useOtelLogger'
+import { useOtelLogger } from '../../../../../runtime/server/composables/useOtelLogger'
 
 export default defineEventHandler(() => {
   const logger = useOtelLogger()

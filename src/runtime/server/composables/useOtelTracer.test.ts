@@ -2,7 +2,7 @@ import { context, SpanStatusCode, trace } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { useOtelTracer } from '../../src/runtime/server/composables/useOtelTracer'
+import { useOtelTracer } from './useOtelTracer'
 
 describe('useOtelTracer', () => {
   const exporter = new InMemorySpanExporter()

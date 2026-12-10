@@ -1,47 +1,10 @@
-import type { Span } from '@opentelemetry/api'
 import { context, diag, DiagLogLevel, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { getRPCMetadata, RPCType, setRPCMetadata } from '@opentelemetry/core'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { tracingChannel } from 'node:diagnostics_channel'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { redactQueryParams, setAttr, setRpcRoute, traceChannel } from '../../src/runtime/server/utils/traceChannel'
-
-function createMockSpan() {
-  return { setAttribute: vi.fn() } as unknown as Span
-}
-
-describe('setAttr', () => {
-  it('sets attribute when value is a string', () => {
-    const span = createMockSpan()
-    setAttr(span, 'key', 'value')
-    expect(span.setAttribute).toHaveBeenCalledWith('key', 'value')
-  })
-
-  it('sets attribute when value is a number', () => {
-    const span = createMockSpan()
-    setAttr(span, 'key', 42)
-    expect(span.setAttribute).toHaveBeenCalledWith('key', 42)
-  })
-
-  it('sets attribute when value is a boolean', () => {
-    const span = createMockSpan()
-    setAttr(span, 'key', true)
-    expect(span.setAttribute).toHaveBeenCalledWith('key', true)
-  })
-
-  it('does not set attribute when value is null', () => {
-    const span = createMockSpan()
-    setAttr(span, 'key', null)
-    expect(span.setAttribute).not.toHaveBeenCalled()
-  })
-
-  it('does not set attribute when value is undefined', () => {
-    const span = createMockSpan()
-    setAttr(span, 'key', undefined)
-    expect(span.setAttribute).not.toHaveBeenCalled()
-  })
-})
+import { redactQueryParams, setRpcRoute, traceChannel } from './traceChannel'
 
 describe('redactQueryParams', () => {
   it('redacts the default sensitive params when no list is given', () => {

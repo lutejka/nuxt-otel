@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3'
-import { useOtelTracer } from '../../../../../src/runtime/server/composables/useOtelTracer'
+import { useOtelTracer } from '../../../../../runtime/server/composables/useOtelTracer'
 
 export default defineEventHandler(async () => {
   const { trace } = useOtelTracer('test')
