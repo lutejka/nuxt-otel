@@ -2,7 +2,7 @@ import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk
 import type { IncomingMessage } from 'node:http'
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DevToolsOTLPMetricExporter } from '../../src/runtime/otel/exporters/DevToolsOTLPMetricExporter'
+import { DevToolsOTLPMetricExporter } from './DevToolsOTLPMetricExporter'
 
 interface ExportedMetric {
   name: string

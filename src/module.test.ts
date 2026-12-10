@@ -9,7 +9,7 @@ vi.mock('@nuxt/kit', () => ({
 }))
 
 // eslint-disable-next-line import/first
-import { normalizeTracingChannel, serializeStartOptions } from '../../src/module'
+import { normalizeTracingChannel, serializeStartOptions } from './module'
 
 describe('serializeStartOptions', () => {
   // The result is inlined into the generated bootstrap as JS source.

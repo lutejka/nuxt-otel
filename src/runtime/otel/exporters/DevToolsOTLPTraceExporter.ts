@@ -1,3 +1,4 @@
+/// <reference path="../../../virtual-modules.d.ts" />
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 
 export class DevToolsOTLPTraceExporter extends OTLPTraceExporter {

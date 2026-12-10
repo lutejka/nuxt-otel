@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getPathname, isInternalRoute, matchesIgnorePaths } from '../../src/runtime/server/utils/otel-routes'
+import { getPathname, isInternalRoute, matchesIgnorePaths } from './otel-routes'
 
 describe('matchesIgnorePaths', () => {
   it('returns false without patterns', () => {

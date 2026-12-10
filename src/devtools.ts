@@ -63,7 +63,6 @@ export async function setupDevtools(nuxt: Nuxt) {
   const hook = nuxt.hook as Hook
 
   hook('devtools:ready', (ctx: DevtoolsReadyContext) => {
-    console.log('REDY')
     return ctx.install(definition, {
       dock: { groupId: 'nuxt', category: 'analyze' },
     })
