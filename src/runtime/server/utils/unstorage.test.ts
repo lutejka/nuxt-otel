@@ -19,8 +19,8 @@ describe('unstorage channels', () => {
     expect(span!.name).toBe('setItem cache')
     expect(span!.kind).toBe(SpanKind.CLIENT)
     expect(span!.attributes).toMatchObject({
-      'db.operation': 'setItem',
-      'db.system': 'fs',
+      'db.operation.name': 'setItem',
+      'db.system.name': 'fs',
       'unstorage.keys_count': 2,
       'unstorage.base': 'cache',
     })
@@ -33,8 +33,8 @@ describe('unstorage channels', () => {
     const [span] = harness.exporter.getFinishedSpans()
     expect(span!.name).toBe('getKeys')
     expect(span!.attributes).toMatchObject({
-      'db.operation': 'getKeys',
-      'db.system': 'memory',
+      'db.operation.name': 'getKeys',
+      'db.system.name': 'memory',
       'unstorage.keys_count': 0,
     })
     expect(span!.attributes).not.toHaveProperty('unstorage.base')
@@ -45,7 +45,7 @@ describe('unstorage channels', () => {
 
     const [span] = harness.exporter.getFinishedSpans()
     expect(span!.name).toBe('clear')
-    expect(span!.attributes).not.toHaveProperty('db.system')
+    expect(span!.attributes).not.toHaveProperty('db.system.name')
     expect(span!.attributes).not.toHaveProperty('unstorage.keys_count')
   })
 

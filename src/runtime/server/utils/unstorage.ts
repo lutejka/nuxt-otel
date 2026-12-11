@@ -1,4 +1,5 @@
 import { SpanKind, type Tracer } from '@opentelemetry/api'
+import { ATTR_DB_OPERATION_NAME, ATTR_DB_SYSTEM_NAME } from '@opentelemetry/semantic-conventions'
 import { isTracingSuppressed, setAttr, traceChannel } from './traceChannel'
 
 interface UnstorageMessage {
@@ -35,8 +36,8 @@ export function registerUnstorageChannels(tracer: Tracer) {
       },
       startUpdate(span, data) {
         const operation = name.slice('unstorage.'.length)
-        setAttr(span, 'db.operation', operation)
-        setAttr(span, 'db.system', data?.driver?.name)
+        setAttr(span, ATTR_DB_OPERATION_NAME, operation)
+        setAttr(span, ATTR_DB_SYSTEM_NAME, data?.driver?.name)
         setAttr(span, 'unstorage.keys_count', data?.keys?.length)
         if (data.base) {
           setAttr(span, 'unstorage.base', data.base)

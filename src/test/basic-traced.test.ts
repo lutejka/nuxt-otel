@@ -34,7 +34,7 @@ describe('ssr with tracing enabled', async () => {
     const spanNames = spans.map((s: { name: string }) => s.name)
 
     expect(spanNames).toContain('nuxt render /')
-    expect(spans.find((s: { name: string }) => s.name === 'nuxt render /')!.attributes).toHaveProperty('url')
+    expect(spans.find((s: { name: string }) => s.name === 'nuxt render /')!.attributes).toHaveProperty('url.full')
     /*
     This will start working with nuxt 5. Until then only nuxt.* and useOtelTracer will show up in the spans
     expect(spanNames).toContain('GET /**')

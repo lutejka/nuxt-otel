@@ -21,6 +21,16 @@ export interface ModuleOptions {
   devtools?: boolean
 
   /**
+   * Value for the `service.name` resource attribute reported by the built-in
+   * SDK. When set, it takes precedence over the service name detected from
+   * `OTEL_SERVICE_NAME` / `OTEL_RESOURCE_ATTRIBUTES`; when unset, the SDK
+   * falls back to those environment variables (and eventually to
+   * `unknown_service`). Only applies when `instrument` is enabled — with a
+   * custom SDK, set the resource there instead.
+   */
+  serviceName?: string
+
+  /**
    * Map HTTP headers to span attributes.
    * Passed to both `@opentelemetry/instrumentation-http` and
    * `@opentelemetry/instrumentation-undici`.
