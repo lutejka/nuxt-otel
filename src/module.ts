@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { getMcpEndpoint, setupDevtools } from './devtools.ts'
 import type { ModuleOptions } from './runtime/otel/types'
+import { drainOtel } from './runtime/server/instrument/shutdown.ts'
 import { INGEST_PATH } from './runtime/server/utils/otel-routes.ts'
 
 export interface TracingChannelOptions {
@@ -151,6 +152,16 @@ export default defineNuxtModule<ModuleOptions>({
     const resolver = createResolver(import.meta.url)
 
     addServerImportsDir(resolver.resolve('./runtime/server/composables'))
+
+    /**
+     * The CLI exits the process as soon as the `close` hooks are done, so drain
+     * the OTel SDK (started by the runtime preset in the same process) before
+     * that happens. In a built server the runtime handles shutdown via signal
+     * handlers instead; `drainOtel` is a no-op when no SDK is running.
+     */
+    nuxt.hook('close', async () => {
+      await drainOtel()
+    })
 
     if (nuxt.options.dev && nuxt.options.devtools && options.devtools) {
       const { ingest } = await setupDevtools(nuxt)
