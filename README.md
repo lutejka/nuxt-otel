@@ -1,12 +1,14 @@
 [![nuxt-otel-social-card](.github/banner.png)](https://github.com/lutejka/nuxt-otel)
 
 [![License][license-src]][license-href]
+[![npm][npm-src]][npm-href]
 [![Nuxt][nuxt-src]][nuxt-href]
 
 # Nuxt OTel
 
 OpenTelemetry tracing for Nuxt applications using Diagnostic Channels.
 
+- [📖 &nbsp;Documentation](https://lutejka.github.io/nuxt-otel/)
 - [✨ &nbsp;Release Notes](/CHANGELOG.md)
 
 ## Features
@@ -14,6 +16,7 @@ OpenTelemetry tracing for Nuxt applications using Diagnostic Channels.
 - 🪡 Built on top of [Node.js Diagnostic Channels](https://nodejs.org/api/diagnostics_channel.html) for zero-overhead instrumentation
 - 🎯 Automatic tracing for Nuxt renders, H3 requests, server routes, and Unstorage operations
 - 🔗 Proper context propagation across async boundaries using OpenTelemetry AsyncLocalStorage
+- 🖥️ OpenTelemetry panel in Vite DevTools plus an MCP endpoint for AI agents
 - 🚀 Lightweight — minimal overhead, no application code changes required
 
 ## Background
@@ -24,17 +27,21 @@ Nuxt OTel leverages these channels to automatically create OpenTelemetry spans f
 
 ## 🚀 Quick Setup
 
+Requires Node.js `>= 22.15.0` (OpenTelemetry JS SDK 3.x) and Nuxt `>= 4.x`.
+
 Install the module:
 
 ```bash
 pnpm i @lutejka/nuxt-otel
 ```
 
-Then add it to the `modules` array in your Nuxt config:
+Then add it to the `modules` array in your Nuxt config and enable the tracing channels:
 
 ```ts
 export default defineNuxtConfig({
   modules: ['@lutejka/nuxt-otel'],
+  // Tracing channels are opt-in — enable at least one, or no spans are created
+  tracingChannel: true,
 })
 ```
 
@@ -49,9 +56,22 @@ export default defineNuxtConfig({
     instrument: true,
     // Enable the OpenTelemetry panel in Vite DevTools
     devtools: true,
+    // `service.name` reported by the built-in SDK
+    serviceName: 'my-nuxt-app',
   },
 })
 ```
+
+| Option                    | Type                   | Default       | Description                                                  |
+| ------------------------- | ---------------------- | ------------- | ------------------------------------------------------------ |
+| `instrument`              | `boolean`              | `true`        | Adds the built-in `NodeSDK` (Node.js presets only)           |
+| `devtools`                | `boolean`              | `true`        | Adds the OpenTelemetry panel to Vite DevTools in development |
+| `serviceName`             | `string`               | `undefined`   | `service.name` reported by the built-in SDK                  |
+| `headersToSpanAttributes` | `object`               | `undefined`   | Copies selected HTTP headers to span attributes              |
+| `redactedQueryParams`     | `string[]`             | Built-in list | Query parameter names redacted from spans (`[]` disables it) |
+| `ignoreRequestPaths`      | `(string \| RegExp)[]` | `[]`          | Path patterns excluded from incoming/outgoing HTTP spans     |
+
+See the [configuration reference](https://lutejka.github.io/nuxt-otel/reference/configuration-reference) for examples of every option.
 
 #### Tracing channels
 
@@ -72,19 +92,22 @@ Tracing channels are opt-in. Set `tracingChannel: true` to enable all channels, 
 
 ## 🔧 Instrumentation
 
-The built-in SDK uses `@opentelemetry/sdk-node` and is designed for Node.js presets.
+The built-in SDK uses `@opentelemetry/sdk-node`, is designed for Node.js presets, and exports traces, logs, and metrics via OTLP. The preset enables the HTTP and undici auto-instrumentations, plus Redis (`redis`, `ioredis`) when those clients are used.
 
 > The module currently loads the Node.js preset whenever `instrument` is enabled, regardless of your Nitro preset. On other presets, set `instrument: false` and provide your own SDK.
 
 ### Node.js
 
-For `node-server` (or `node_server`/`nodeServer`), `bun`, or the default preset, the module adds a built-in `NodeSDK` instance that exports traces via OTLP. The instrumentation can be configured via [OTel SDK environment variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/):
+For `node-server` (or `node_server`/`nodeServer`), `bun`, or the default preset, the module adds a built-in `NodeSDK` instance. The instrumentation can be configured via [OTel SDK environment variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/):
 
-| Variable                | Description                                                |
-| ----------------------- | ---------------------------------------------------------- |
-| `OTEL_TRACES_EXPORTER`  | Trace exporter (`otlp`, `console`, `none`)                 |
-| `OTEL_METRICS_EXPORTER` | Metrics exporter (`otlp`, `console`, `prometheus`, `none`) |
-| `OTEL_LOGS_EXPORTER`    | Logs exporter (`otlp`, `console`, `none`)                  |
+| Variable                      | Description                                                |
+| ----------------------------- | ---------------------------------------------------------- |
+| `OTEL_SERVICE_NAME`           | Service name reported by the SDK                           |
+| `OTEL_TRACES_EXPORTER`        | Trace exporter (`otlp`, `console`, `none`)                 |
+| `OTEL_METRICS_EXPORTER`       | Metrics exporter (`otlp`, `console`, `prometheus`, `none`) |
+| `OTEL_LOGS_EXPORTER`          | Logs exporter (`otlp`, `console`, `none`)                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Collector base URL; the SDK appends the signal path        |
+| `OTEL_EXPORTER_OTLP_HEADERS`  | Comma-separated `key=value` headers sent to the collector  |
 
 ### Custom instrumentation
 
@@ -134,11 +157,11 @@ You can use any exporter (Console, Jaeger, Zipkin) or add auto-instrumentations 
 
 ## 🧩 Server Composables
 
-The module provides three composables for manual instrumentation in your server routes.
+The module provides three composables for manual instrumentation in your server routes. They are auto-imported, and the telemetry they create appears in the DevTools UI when devtools are enabled.
 
 ### `useOtelTracer(namespace)`
 
-Creates a tracer that wraps async operations in OpenTelemetry spans.
+Returns a tracer whose `trace` helper wraps async operations in OpenTelemetry spans named `namespace.operation`.
 
 ```ts
 import { defineEventHandler } from 'h3'
@@ -146,8 +169,9 @@ import { defineEventHandler } from 'h3'
 export default defineEventHandler(async () => {
   const { trace } = useOtelTracer('checkout')
 
-  const result = await trace('process-payment', async () => {
+  const result = await trace('process-payment', async (span) => {
     // this runs inside an OpenTelemetry span named "checkout.process-payment"
+    span.setAttribute('payment.provider', 'stripe')
     const payment = await processPayment()
     return payment
   })
@@ -156,9 +180,11 @@ export default defineEventHandler(async () => {
 })
 ```
 
+The callback receives the active span, so you can add attributes, events, or status information before it ends. If the callback throws, `trace` records the exception, sets the span status to error, and rethrows.
+
 ### `useOtelLogger()`
 
-Returns an OpenTelemetry logger instance for emitting structured logs.
+Returns an OpenTelemetry logger instance for emitting structured logs. The `SeverityNumber` enum is re-exported alongside it, so no `@opentelemetry/api` install is needed.
 
 ```ts
 import { defineEventHandler } from 'h3'
@@ -167,16 +193,18 @@ export default defineEventHandler(async () => {
   const logger = useOtelLogger()
 
   logger.emit({
-    severityNumber: 9,
+    severityNumber: SeverityNumber.INFO,
     body: 'Payment processed',
     attributes: { amount: 42, currency: 'USD' },
   })
 })
 ```
 
+Logs emitted during a request are correlated with the active trace context.
+
 ### `useOtelMeter(namespace?)`
 
-Returns an OpenTelemetry meter for recording custom metrics.
+Returns an OpenTelemetry meter for recording custom metrics; the namespace defaults to `nuxt-otel`.
 
 ```ts
 const quantity = useOtelMeter('orders').createHistogram('orders.quantity', {
@@ -197,8 +225,6 @@ export default defineEventHandler(async (event) => {
 ```
 
 `useOtelMeter` works with counters, gauges, and histograms from the OpenTelemetry metrics API.
-
-Spans, metrics, and logs created with these composables automatically appear in the DevTools UI when devtools are enabled.
 
 ## 📡 Traced Events
 
@@ -235,12 +261,7 @@ When devtools are enabled (`devtools: true` in `nuxtOtel` config), the module ad
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/public/images/trace-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="./docs/public/images/trace-light.png">
-  <img
-    src="./docs/public/images/trace-light.png"
-    alt="Traces view - waterfall timeline and span details"
-    width="1920"
-    height="1080"
-  >
+  <img src="./docs/public/images/trace-light.png" alt="Traces view - waterfall timeline and span details">
 </picture>
 
 **Logs** provides a scrollable list of log entries with expandable metadata.
@@ -251,8 +272,6 @@ When devtools are enabled (`devtools: true` in `nuxtOtel` config), the module ad
   <img
     src="./docs/public/images/logs-light.png"
     alt="Logs view - expandable log entries with severity badges"
-    width="1920"
-    height="1080"
     loading="lazy"
   >
 </picture>
@@ -265,8 +284,6 @@ When devtools are enabled (`devtools: true` in `nuxtOtel` config), the module ad
   <img
     src="./docs/public/images/metrics-light.png"
     alt="Metrics view - tiles with latest values, sparklines and histogram charts"
-    width="1920"
-    height="1080"
     loading="lazy"
   >
 </picture>
@@ -274,7 +291,7 @@ When devtools are enabled (`devtools: true` in `nuxtOtel` config), the module ad
 
 When using a custom instrumentation setup (i.e. `instrument: false`), you can still forward spans, logs, and metrics to the DevTools panel. Point your exporter at the ingest endpoint:
 
-```
+```text
 OTEL_EXPORTER_OTLP_ENDPOINT={devServerUrl}/__opentelemetry-ingest
 ```
 
@@ -298,7 +315,7 @@ pnpm add -D @devframes/agentic
 
 Start the dev server with DevTools enabled (`nuxtOtel.devtools: true`) and look for the `Nuxt OTel devtools` box in the terminal:
 
-```
+```text
 Nuxt OTel devtools:
   OTLP HTTP ingest  → http://localhost:3000/__opentelemetry-ingest
   MCP server        → http://localhost:3000/__opentelemetry/__mcp
@@ -327,22 +344,25 @@ If your dev server runs on a different port or host, update both `url` and the `
 
 ### Available tools
 
-| Tool           | Description                                                 |
-| -------------- | ----------------------------------------------------------- |
-| `get-traces`   | Retrieve all collected OpenTelemetry traces                 |
-| `get-trace`    | Retrieve a single trace and its spans by `trace_id`         |
-| `get-spans`    | Retrieve collected spans, optionally filtered by `trace_id` |
-| `get-logs`     | Retrieve all collected OpenTelemetry logs                   |
-| `clear-traces` | Clear all collected traces and spans                        |
-| `clear-logs`   | Clear all collected logs                                    |
+| Tool            | Description                                                 |
+| --------------- | ----------------------------------------------------------- |
+| `get-traces`    | Retrieve all collected OpenTelemetry traces                 |
+| `get-trace`     | Retrieve a single trace and its spans by `trace_id`         |
+| `get-spans`     | Retrieve collected spans, optionally filtered by `trace_id` |
+| `get-logs`      | Retrieve all collected OpenTelemetry logs                   |
+| `get-metrics`   | Retrieve collected OpenTelemetry metric data points         |
+| `clear-traces`  | Clear all collected traces and spans                        |
+| `clear-logs`    | Clear all collected logs                                    |
+| `clear-metrics` | Clear all collected metric data points                      |
 
 - **Endpoint shows `disabled`** — install `@devframes/agentic` as a dev dependency and restart the dev server.
 - **Request rejected or forbidden** — set the `Origin` header to your exact dev server origin (scheme + host + port).
-- **Empty traces or logs** — load a page in the browser first so the in-memory stores are populated, then query again.
+- **Empty traces, logs, or metrics** — load a page in the browser first so the in-memory stores are populated, then query again.
 
 ## ⛰️ Next Steps
 
-- 📖 Explore the [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
+- 📖 Read the full docs at [lutejka.github.io/nuxt-otel](https://lutejka.github.io/nuxt-otel/)
+- 🌐 Explore the [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
 
 ## ⚖️ License
 
@@ -379,7 +399,9 @@ pnpm release
 
 </details>
 
-[license-src]: https://img.shields.io/npm/l/nuxt-otel.svg?style=flat&colorA=020420&colorB=00DC82
-[license-href]: https://npmjs.com/package/nuxt-otel
+[license-src]: https://img.shields.io/npm/l/%40lutejka%2Fnuxt-otel.svg?style=flat&colorA=020420&colorB=00DC82
+[license-href]: https://npmjs.com/package/@lutejka/nuxt-otel
+[npm-src]: https://img.shields.io/npm/v/%40lutejka%2Fnuxt-otel.svg?style=flat&colorA=020420&colorB=00DC82
+[npm-href]: https://npmjs.com/package/@lutejka/nuxt-otel
 [nuxt-src]: https://img.shields.io/badge/Nuxt-020420?logo=nuxt
 [nuxt-href]: https://nuxt.com

@@ -16,8 +16,8 @@ describe('serializeStartOptions', () => {
   const evaluate = (source: string) => new Function(`return ${source}`)()
 
   it('serializes options without ignore paths as JSON', () => {
-    const source = serializeStartOptions({ instrument: true, devtools: false })
-    expect(JSON.parse(source)).toEqual({ instrument: true, devtools: false })
+    const source = serializeStartOptions({ instrument: true, devtools: false, serviceName: 'my-service' })
+    expect(JSON.parse(source)).toEqual({ instrument: true, devtools: false, serviceName: 'my-service' })
   })
 
   it('keeps regular expressions in ignoreRequestPaths', () => {

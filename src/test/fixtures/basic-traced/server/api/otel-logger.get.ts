@@ -1,6 +1,7 @@
-import { SeverityNumber } from '@opentelemetry/api'
 import { defineEventHandler } from 'h3'
-import { useOtelLogger } from '../../../../../runtime/server/composables/useOtelLogger'
+// `SeverityNumber` is re-exported from the composable module, so it arrives
+// through the same import as `useOtelLogger`.
+import { SeverityNumber, useOtelLogger } from '../../../../../runtime/server/composables/useOtelLogger'
 
 export default defineEventHandler(() => {
   const logger = useOtelLogger()

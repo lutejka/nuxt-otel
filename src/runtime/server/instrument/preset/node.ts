@@ -17,8 +17,12 @@ export default defineInstrumentation((options: ModuleOptions) => {
     headersToSpanAttributes,
     redactedQueryParams,
     ignoreRequestPaths,
+    serviceName,
   } = options
   const sdk = new NodeSDK({
+    // NodeSDK merges `serviceName` into the resource, overriding the value
+    // detected from `OTEL_SERVICE_NAME`.
+    serviceName,
     traceExporter: devtoolsEnabled ? new DevToolsOTLPTraceExporter() : undefined,
     logRecordProcessors: devtoolsEnabled
       ? [new SimpleLogRecordProcessor({ exporter: new DevToolsOTLPLogExporter() })]
