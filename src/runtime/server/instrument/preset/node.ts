@@ -8,6 +8,7 @@ import { DevToolsOTLPMetricExporter } from '../../../otel/exporters/DevToolsOTLP
 import { DevToolsOTLPTraceExporter } from '../../../otel/exporters/DevToolsOTLPTraceExporter'
 import type { ModuleOptions } from '../../../otel/types'
 import { isInternalRoute, matchesIgnorePaths } from '../../utils/otel-routes'
+import { getUndiciUrlAttributes } from '../../utils/undici'
 
 export default defineInstrumentation((options: ModuleOptions) => {
   const {
@@ -42,7 +43,10 @@ export default defineInstrumentation((options: ModuleOptions) => {
           return isInternalRoute(request.path) || matchesIgnorePaths(request.path, ignoreRequestPaths)
         },
         ...(headersToSpanAttributes?.client ? { headersToSpanAttributes: headersToSpanAttributes.client } : {}),
-        ...(redactedQueryParams ? { redactedQueryParams } : {}),
+        // No `redactedQueryParams` option here, so redact the URL attributes ourselves.
+        ...(redactedQueryParams
+          ? { startSpanHook: request => getUndiciUrlAttributes(request, redactedQueryParams) }
+          : {}),
       },
       '@opentelemetry/instrumentation-redis': {
         enabled: true,
