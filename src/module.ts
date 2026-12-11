@@ -116,7 +116,6 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: 'nuxt-otel',
     configKey: 'nuxtOtel',
-    version: '>=4.5.0',
   },
   defaults: {
     instrument: true,
