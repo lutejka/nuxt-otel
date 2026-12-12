@@ -1,7 +1,6 @@
 {
   "name": "nuxt-otel-docs",
   "private": true,
-  "description": "OpenTelemetry tracing for Nuxt applications using Diagnostic Channels.",
   "type": "module",
   "scripts": {
     "dev": "nuxt dev --extends docus",
@@ -10,12 +9,9 @@
     "preview": "nuxt preview --extends docus"
   },
   "dependencies": {
-    "@nuxt/icon": "^2.6.1",
-    "@nuxt/ui": "^4.12.0",
-    "@nuxtjs/color-mode": "^4.0.1",
-    "better-sqlite3": "^13.0.3",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "better-sqlite3": "^13.2.0",
     "docus": "latest",
-    "nuxt": "catalog:",
-    "tailwindcss": "^4.3.3"
+    "nuxt": "catalog:"
   }
 }

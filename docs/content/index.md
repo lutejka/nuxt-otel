@@ -1,115 +1,190 @@
 ---
-title: Nuxt OTel — OpenTelemetry tracing for Nuxt
-description: Automatic OpenTelemetry tracing for Nuxt renders, H3 requests, server routes and storage. Zero overhead, zero code changes, DevTools included.
 seo:
   title: Nuxt OTel — OpenTelemetry tracing for Nuxt
   description: Automatic OpenTelemetry tracing for Nuxt renders, H3 requests, server routes and storage. Zero overhead, zero code changes, DevTools included.
 ---
 
-::hero-background{class="absolute w-full top-[var(--ui-header-height)] transition-all text-primary flex-shrink-0"}
-::
-
 ::u-page-hero
----
-orientation: horizontal
-ui:
-  container: py-14 sm:py-16 lg:pt-16 lg:pb-24 gap-10 lg:gap-16
----
 #title
-Observability for Nuxt, [without the setup]{class="text-primary-600 dark:text-primary-400"}
+Nuxt OTel
 
 #description
-Enable tracing, write a server route, and Nuxt OTel traces it, links the async context, and shows the waterfall in DevTools. No manual spans, no wrapper components, no collector config to start.
+Automatic OpenTelemetry tracing for [Nuxt](https://nuxt.com) renders, H3 requests, server routes and storage — built on Node.js Diagnostic Channels. No manual spans, no wrapper components, no collector config to start.
 
 #links
   :::u-button
   ---
+  color: neutral
   size: xl
   to: /getting-started/installation
-  icon: i-lucide-rocket
+  trailing-icon: i-lucide-arrow-right
   ---
-  Get started
+  Get Started
   :::
 
-  :::copy-code-input{source="npm install @lutejka/nuxt-otel"}
+  :::u-button
+  ---
+  color: neutral
+  icon: i-simple-icons-github
+  size: xl
+  to: https://github.com/lutejka/nuxt-otel
+  target: _blank
+  variant: outline
+  ---
+  View on GitHub
   :::
-
-#default
-:zoomable-color-mode-image{alt="Trace waterfall timeline with span details" class="w-full rounded-lg border border-muted shadow-xl" dark="/images/trace-dark.png" light="/images/trace-light.png" width="1920" height="1080"}
 ::
 
 ::u-page-section
 #title
-One module. [Every layer traced.]{class="text-primary-600 dark:text-primary-400"}
-
-#description
-Channels connect Nuxt OTel to a layer of your app. Each one hooks a Diagnostic Channel and creates real OpenTelemetry spans. Enable all of them, enable only the layers you need, or turn everything off.
+What you can do
 
 #features
   :::u-page-feature
   ---
+  icon: i-lucide-sparkles
   to: /getting-started/configuration
-  class: border-t border-default pt-6
   ---
   #title
-  `nuxt` — render lifecycle
+  Trace renders automatically
 
   #description
-  SSR renders, island components, data fetching and plugin initialization. Requires Nuxt >= 4.5.0.
+  See SSR renders, islands, data fetches and plugin init as real OpenTelemetry spans.
   :::
 
   :::u-page-feature
   ---
-  to: /getting-started/configuration
-  class: border-t border-default pt-6
+  icon: i-lucide-route
+  to: /guide/instrumentation
   ---
   #title
-  `h3` — HTTP requests
+  Inspect requests end to end
 
   #description
-  Every request handled by h3, with method, route and status code as span attributes.
+  Follow an H3 request through srvx middleware into your handler and unstorage calls.
   :::
 
   :::u-page-feature
   ---
-  to: /getting-started/configuration
-  class: border-t border-default pt-6
+  icon: i-lucide-monitor
+  to: /guide/devtools
   ---
   #title
-  `srvx` — server routes
+  Browse telemetry in DevTools
 
   #description
-  Server route requests and middleware execution. Requires Nuxt >= 5.0.0.
+  A Vite DevTools panel with waterfall timeline, log viewer and live metric charts.
   :::
 
   :::u-page-feature
   ---
-  to: /getting-started/configuration
-  class: border-t border-default pt-6
+  icon: i-lucide-bot
+  to: /guide/mcp-server
   ---
   #title
-  `unstorage` — storage ops
+  Query telemetry from agents
 
   #description
-  `get`, `set`, `remove` and friends, so cache misses stop being a mystery.
+  Let coding agents call `get-traces`, `get-spans`, `get-logs` and `get-metrics` while you develop.
   :::
 
-#links
-  :::u-button
+  :::u-page-feature
   ---
-  size: lg
-  color: neutral
-  variant: subtle
-  to: /getting-started/configuration
-  trailing-icon: i-lucide-arrow-right
+  icon: i-lucide-upload
+  to: /guide/instrumentation
   ---
-  Read the configuration docs
+  #title
+  Export to any backend
+
+  #description
+  Ship OTLP to Jaeger, Zipkin, Grafana Tempo or any collector with standard `OTEL_*` env vars.
+  :::
+
+  :::u-page-feature
+  ---
+  icon: i-lucide-zap
+  to: /guide/instrumentation
+  ---
+  #title
+  Zero-overhead channels
+
+  #description
+  Built on Node.js Diagnostic Channels — hooks only fire when something listens.
+  :::
+::
+
+::u-page-section
+  :::u-page-grid
+    ::::u-page-card
+    ---
+    spotlight: true
+    class: col-span-2 lg:col-span-1
+    to: /guide/devtools
+    ---
+      :::::u-color-mode-image
+      ---
+      alt: Traces view waterfall timeline and span details
+      class: w-full rounded-lg
+      dark: /images/trace-dark.png
+      light: /images/trace-light.png
+      ---
+      :::::
+
+    #title
+    Trace waterfall
+
+    #description
+    A resizable split panel with the trace list and a waterfall timeline with span details.
+    ::::
+
+    ::::u-page-card
+    ---
+    spotlight: true
+    class: col-span-2 lg:col-span-1
+    to: /guide/devtools
+    ---
+      :::::u-color-mode-image
+      ---
+      alt: Logs view with expandable entries and severity badges
+      class: w-full rounded-lg
+      dark: /images/logs-dark.png
+      light: /images/logs-light.png
+      ---
+      :::::
+
+    #title
+    Log viewer
+
+    #description
+    Expandable log entries with severity badges, linked to the traces they belong to.
+    ::::
+
+    ::::u-page-card
+    ---
+    spotlight: true
+    class: col-span-2 md:col-span-1
+    ---
+      :::::div{.rounded-lg.overflow-x-auto}
+      ```ts [nuxt.config.ts]
+      export default defineNuxtConfig({
+        modules: ['@lutejka/nuxt-otel'],
+        tracingChannel: true,
+      })
+      ```
+      :::::
+
+    #title
+    One module, zero code changes
+
+    #description
+    Add the module, enable a tracing channel, and keep writing routes. Spans start with the first request.
+    ::::
   :::
 ::
 
 ::u-page-section
 #title
-What happens [after a request starts]{class="text-primary-600 dark:text-primary-400"}
+What happens after a request starts
 
 #description
 Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and no component to wrap your code in.
@@ -117,7 +192,7 @@ Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and
 #features
   :::u-page-feature
   ---
-  class: border-t border-default pt-6
+  icon: i-lucide-play
   ---
   #title
   01 — Start
@@ -128,7 +203,7 @@ Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and
 
   :::u-page-feature
   ---
-  class: border-t border-default pt-6
+  icon: i-lucide-git-branch
   ---
   #title
   02 — Propagate
@@ -139,7 +214,7 @@ Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and
 
   :::u-page-feature
   ---
-  class: border-t border-default pt-6
+  icon: i-lucide-circle-check
   ---
   #title
   03 — End
@@ -150,7 +225,7 @@ Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and
 
   :::u-page-feature
   ---
-  class: border-t border-default pt-6
+  icon: i-lucide-circle-x
   ---
   #title
   04 — Record errors
@@ -162,11 +237,11 @@ Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and
 #links
   :::u-button
   ---
-  size: lg
   color: neutral
-  variant: subtle
+  size: lg
   to: /reference/traced-events
   trailing-icon: i-lucide-arrow-right
+  variant: subtle
   ---
   How tracing works in detail
   :::
@@ -174,122 +249,7 @@ Nuxt OTel runs on Node.js Diagnostic Channels, so there is nothing to import and
 
 ::u-page-section
 #title
-See every signal [in DevTools]{class="text-primary-600 dark:text-primary-400"}
-
-#description
-Enable `nuxtOtel.devtools` and an **OpenTelemetry** panel appears in Vite DevTools. Browse traces, logs, and metrics in real time — no collector needed.
-
-#body
-  :::u-page-grid
-    ::::u-page-card
-    ---
-    variant: subtle
-    to: /guide/devtools
-    ---
-    :::::zoomable-color-mode-image{alt="Traces view waterfall timeline and span details" class="w-full rounded-lg border border-muted" dark="/images/trace-dark.png" light="/images/trace-light.png" width="1920" height="1080" loading="lazy"}
-    :::::
-    #title
-    Traces — waterfall timeline
-
-    #description
-    Resizable split panel with the trace list on the left and a waterfall timeline with span details on the right.
-    ::::
-
-    ::::u-page-card
-    ---
-    variant: subtle
-    to: /guide/devtools
-    ---
-    :::::zoomable-color-mode-image{alt="Logs view expandable log entries with severity badges" class="w-full rounded-lg border border-muted" dark="/images/logs-dark.png" light="/images/logs-light.png" width="1920" height="1080" loading="lazy"}
-    :::::
-    #title
-    Logs — structured events
-
-    #description
-    Scrollable list of OpenTelemetry log records with severity badges and expandable attributes, linked to the same async context as your traces.
-    ::::
-
-    ::::u-page-card
-    ---
-    variant: subtle
-    to: /guide/devtools
-    ---
-    :::::zoomable-color-mode-image{alt="Metrics view tiles with latest values, sparklines and histogram charts" class="w-full rounded-lg border border-muted" dark="/images/metrics-dark.png" light="/images/metrics-light.png" width="1920" height="1080" loading="lazy"}
-    :::::
-    #title
-    Metrics — live charts
-
-    #description
-    One tile per metric with its latest value, a sparkline trend, and a histogram chart — runtime metrics and custom instruments side by side.
-    ::::
-  :::
-::
-
-::u-page-section
----
-ui:
-  features: sm:grid-cols-2 lg:grid-cols-2 gap-x-10 gap-y-8
----
-#title
-Defaults worth [keeping]{class="text-primary-600 dark:text-primary-400"}
-
-#features
-  :::u-page-feature
-  ---
-  to: /getting-started/installation
-  class: border-t border-default pt-6
-  ---
-  #title
-  Zero code changes to start
-
-  #description
-  Add the module, enable a tracing channel, and keep writing routes. Spans start with the first request.
-  :::
-
-  :::u-page-feature
-  ---
-  to: /guide/instrumentation
-  class: border-t border-default pt-6
-  ---
-  #title
-  Zero-overhead channels
-
-  #description
-  Built on Node.js Diagnostic Channels — hooks only fire when something listens.
-  :::
-
-  :::u-page-feature
-  ---
-  to: /guide/instrumentation
-  class: border-t border-default pt-6
-  ---
-  #title
-  OTLP out of the box
-
-  #description
-  Node presets get a built-in NodeSDK that exports traces via OTLP. Configure it with standard `OTEL_*` env vars.
-  :::
-
-  :::u-page-feature
-  ---
-  to: /guide/mcp-server
-  class: border-t border-default pt-6
-  ---
-  #title
-  Agent-ready with MCP
-
-  #description
-  Query `get-traces`, `get-trace`, `get-spans` and `get-logs` straight from your coding agent during development.
-  :::
-::
-
-::u-page-section
----
-ui:
-  features: sm:grid-cols-3 gap-6
----
-#title
-Built on [OpenTelemetry]{class="text-primary-600 dark:text-primary-400"}
+Built on OpenTelemetry
 
 #description
 Nuxt OTel is the Nuxt-shaped layer over standard OTel packages. Each of them is useful on its own.
@@ -324,7 +284,7 @@ Nuxt OTel is the Nuxt-shaped layer over standard OTel packages. Each of them is 
   :::u-page-card
   ---
   variant: subtle
-  to: https://devtools.vite.dev/
+  to: https://github.com/lutejka/vite-opentelemetry-inspector
   target: _blank
   ---
   #title
@@ -340,7 +300,7 @@ Nuxt OTel is the Nuxt-shaped layer over standard OTel packages. Each of them is 
 class: bg-muted border-t border-default
 ---
 #title
-Add it to your app [in one command]{class="text-primary-600 dark:text-primary-400"}
+Add it to your app in one command
 
 #description
 Nuxt OTel is MIT licensed and maintained by the community.
@@ -348,21 +308,22 @@ Nuxt OTel is MIT licensed and maintained by the community.
 #links
   :::u-button
   ---
+  color: neutral
+  icon: i-lucide-rocket
   size: xl
   to: /getting-started/installation
-  icon: i-lucide-rocket
   ---
   Get started
   :::
 
   :::u-button
   ---
-  size: xl
   color: neutral
-  variant: subtle
+  icon: i-simple-icons-github
+  size: xl
   to: https://github.com/lutejka/nuxt-otel
   target: _blank
-  icon: i-simple-icons-github
+  variant: outline
   ---
   Star on GitHub
   :::
