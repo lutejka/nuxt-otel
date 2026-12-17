@@ -52,12 +52,6 @@ export default defineInstrumentation((options: ModuleOptions) => {
           ? { startSpanHook: request => getUndiciUrlAttributes(request, redactedQueryParams) }
           : {}),
       },
-      '@opentelemetry/instrumentation-redis': {
-        enabled: true,
-      },
-      '@opentelemetry/instrumentation-ioredis': {
-        enabled: true,
-      },
     }),
   })
   sdk.start()
