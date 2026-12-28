@@ -6,7 +6,7 @@ catalog:
   "@types/node": ^26.6.6
   nuxt: ^4.6.4
   # Exact: every package in a Vue app must share one copy (see `overrides`).
-  vue: 3.5.47
+  vue: 3.5.48
 overrides:
   # A second copy of Vue (e.g. one under nuxt, another under docus) crashes
   # rendering with "currentRenderingInstance is null"; force a single one.
