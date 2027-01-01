@@ -63,7 +63,7 @@
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test:coverage": "vitest run --project unit --coverage",
-    "test:types": "vue-tsc --noEmit && cd playgrounds/nuxt4 && vue-tsc --noEmit"
+    "test:types": "nuxt-module-build prepare && nuxt prepare playgrounds/nuxt4 && vue-tsc --noEmit && cd playgrounds/nuxt4 && vue-tsc --noEmit"
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
